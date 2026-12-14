@@ -28,6 +28,13 @@
 - [x] M3.3 发版 v0.5.12+28（versionCode 2028）：push main → CI → tag v0.5.12 → Release 并实测 APK
 - [x] M3.4 线上 amd1 升级 v0.5.12（服务端代码无变化，仅版本号）
 
+## 阶段 M4 — v0.5.13（跨机复制目标目录选择）
+
+- [x] M4.1 App / Web 目标目录支持从目标服务器选择：目录弹窗只列子目录（当前路径 + 上一级 + 选择当前目录），失败回退登录目录可重试；App 目标目录输入框加目录图标、Web 加「选择目录」按钮；叠开弹窗 Esc 只关最上层
+- [x] M4.2 本机验证与 sanbox 提交（设计令牌 / flutter analyze / flutter test 157 / tsc --noEmit / vite build 全通过；提交 af71eed 功能 + fa8776c 版本 0.5.13+29）
+- [x] M4.3 发版 v0.5.13+29（versionCode 2029）：push main → CI → tag v0.5.13 → Release 并实测 APK
+- [x] M4.4 线上 amd1 升级 v0.5.13
+
 ## 进度日志
 
 | 时间 | 署名 | 完成项 | commit | 备注 |
@@ -41,3 +48,5 @@
 | 2026-12-15 05:26 | workbuddy-agent | M2.5 线上 amd1 升级 v0.5.10 → v0.5.11 | 3c6cc10 | upgrade.sh 离线升级成功；health 返回 v0.5.11 / schema 0009_sudo_elevate.sql；DB 快照已备份；.env 未改动 |
 | 2026-12-15 05:40 | workbuddy-agent | M3.1–M3.3 App 目录长按修复并发布 v0.5.12 | 8686878/a5cdd9d, tag v0.5.12 | CI 49397975011 五 job 全绿；Release 49398364692 两 job 全绿；5 资产；APK aapt 实测 versionCode=2028 versionName=0.5.12 |
 | 2026-12-15 05:47 | workbuddy-agent | M3.4 线上 amd1 升级 v0.5.11 → v0.5.12 | d32f665 | upgrade.sh 离线升级成功；health 返回 v0.5.12 / schema 0009_sudo_elevate.sql；DB 快照已备份；.env 未改动 |
+| 2026-12-15 06:03 | workbuddy-agent | M4.1–M4.3 目标目录选择弹窗并发布 v0.5.13 | af71eed/fa8776c, tag v0.5.13 | CI 49403866320 五 job 全绿；Release 49404245070 两 job 全绿；产物 5 个；APK aapt 实测 versionCode=2029 versionName=0.5.13，SHA256 与 sums-android.txt 一致 |
+| 2026-12-15 06:12 | workbuddy-agent | M4.4 线上 amd1 升级 v0.5.12 → v0.5.13 | af71eed/fa8776c | upgrade.sh 离线升级成功；health 返回 v0.5.13 / schema 0009_sudo_elevate.sql；DB 快照已备份；.env 未改动；web-dist → v0.5.13 |
