@@ -19,7 +19,7 @@
 - [x] M2.2 Web / App：文件行动作「复制到其他服务器…」，目标服务器 / 目录 / 文件名表单、覆盖确认框、进度与取消、跳过链接结果展示
 - [x] M2.3 三端验证与 sanbox 提交（gofmt / vet / go test 14 包全绿；flutter analyze 无问题 + 157 测试；tsc + vite build 通过；sanbox 提交 `cfee198`，15 文件 +2334/−5）
 - [x] M2.4 发版 v0.5.11+27（versionCode 2027）：push main → CI → tag v0.5.11 → Release 并实测 APK
-- [ ] M2.5 线上 amd1 升级 v0.5.11
+- [x] M2.5 线上 amd1 升级 v0.5.11
 
 ## 进度日志
 
@@ -31,3 +31,4 @@
 | 2026-12-15 04:33 | workbuddy-agent | M1.7 线上 amd1 升级 v0.5.8 → v0.5.10 | 498492f | upgrade.sh 离线升级成功；health 返回 v0.5.10 / schema 0009_sudo_elevate.sql；DB 快照已备份；.env 未改动 |
 | 2026-12-15 05:10 | workbuddy-agent | M2.1–M2.3 跨机复制实现 + 三端验证 + sanbox 提交 | cfee198 | 新建看板阶段 M2；15 文件 +2334/−5，钩子校验通过 |
 | 2026-12-15 05:25 | workbuddy-agent | M2.4 发版 v0.5.11+27 | 942ca2a/f03fb42, tag v0.5.11 | CI 首轮因裸 fontSize 字号失败 → f03fb42 修复后 CI 49394393863 五 job 全绿；Release 49394870590 两 job 全绿；5 资产；APK aapt 实测 versionCode=2027 versionName=0.5.11 |
+| 2026-12-15 05:26 | workbuddy-agent | M2.5 线上 amd1 升级 v0.5.10 → v0.5.11 | 3c6cc10 | upgrade.sh 离线升级成功；health 返回 v0.5.11 / schema 0009_sudo_elevate.sql；DB 快照已备份；.env 未改动 |
