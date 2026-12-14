@@ -21,6 +21,13 @@
 - [x] M2.4 发版 v0.5.11+27（versionCode 2027）：push main → CI → tag v0.5.11 → Release 并实测 APK
 - [x] M2.5 线上 amd1 升级 v0.5.11
 
+## 阶段 M3 — v0.5.12（App 目录长按修复）
+
+- [x] M3.1 App 文件列表长按目录改为弹出操作菜单（点按仍进入目录），目录可走「复制到其他服务器…」
+- [x] M3.2 本机验证（flutter analyze 无问题、设计令牌校验通过）与 sanbox 提交（8686878 修复 + a5cdd9d 版本）
+- [x] M3.3 发版 v0.5.12+28（versionCode 2028）：push main → CI → tag v0.5.12 → Release 并实测 APK
+- [ ] M3.4 线上 amd1 升级 v0.5.12（服务端代码无变化，仅版本号）
+
 ## 进度日志
 
 | 时间 | 署名 | 完成项 | commit | 备注 |
@@ -32,3 +39,4 @@
 | 2026-12-15 05:10 | workbuddy-agent | M2.1–M2.3 跨机复制实现 + 三端验证 + sanbox 提交 | cfee198 | 新建看板阶段 M2；15 文件 +2334/−5，钩子校验通过 |
 | 2026-12-15 05:25 | workbuddy-agent | M2.4 发版 v0.5.11+27 | 942ca2a/f03fb42, tag v0.5.11 | CI 首轮因裸 fontSize 字号失败 → f03fb42 修复后 CI 49394393863 五 job 全绿；Release 49394870590 两 job 全绿；5 资产；APK aapt 实测 versionCode=2027 versionName=0.5.11 |
 | 2026-12-15 05:26 | workbuddy-agent | M2.5 线上 amd1 升级 v0.5.10 → v0.5.11 | 3c6cc10 | upgrade.sh 离线升级成功；health 返回 v0.5.11 / schema 0009_sudo_elevate.sql；DB 快照已备份；.env 未改动 |
+| 2026-12-15 05:40 | workbuddy-agent | M3.1–M3.3 App 目录长按修复并发布 v0.5.12 | 8686878/a5cdd9d, tag v0.5.12 | CI 49397975011 五 job 全绿；Release 49398364692 两 job 全绿；5 资产；APK aapt 实测 versionCode=2028 versionName=0.5.12 |
