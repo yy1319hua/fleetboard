@@ -12,7 +12,7 @@ import '../../settings/presentation/settings_common.dart';
 import '../application/servers_provider.dart';
 import '../data/servers_repository.dart';
 
-/// 服务器纳管列表（M11.1）。
+/// 服务器管理列表（M11.1）。
 ///
 /// 每个条目可直接「测试连接」与「删除」——这两件事以前只能回 Web 做，
 /// 而它们恰好是排障时最常用的（连不上、机器下线了要摘掉）。
@@ -32,7 +32,7 @@ class _ServersPageState extends ConsumerState<ServersPage> {
     final servers = ref.watch(serversProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('服务器纳管'),
+        title: const Text('服务器管理'),
         actions: <Widget>[
           RefreshIconButton(onRefresh: _refresh),
           IconButton(
@@ -92,7 +92,7 @@ class _ServersPageState extends ConsumerState<ServersPage> {
           children: <Widget>[
             const Icon(Icons.dns_outlined, size: 32, color: AppColors.faint),
             const SizedBox(height: AppSpacing.md),
-            Text('还没有纳管服务器', style: theme.textTheme.titleSmall),
+            Text('还没有添加服务器', style: theme.textTheme.titleSmall),
             const SizedBox(height: AppSpacing.xs),
             Text(
               '新增后即可在总览看到它的 CPU、内存与磁盘。',
@@ -157,7 +157,7 @@ class _ServersPageState extends ConsumerState<ServersPage> {
           builder: (BuildContext ctx) => AlertDialog(
             title: Text('删除「${s.name}」'),
             content: const Text(
-              '将删除这台服务器的纳管记录、加密凭据与历史指标。\n'
+              '将删除这台服务器的记录、加密凭据与历史指标。\n'
               '服务器本身不受影响，可重新添加。此操作不可撤销。',
             ),
             actions: <Widget>[
@@ -182,7 +182,7 @@ class _ServersPageState extends ConsumerState<ServersPage> {
       await ref.read(serversRepositoryProvider).remove(s.id);
       if (!mounted) return;
       // 只刷新列表：删除动作发生在列表页本身，不能 pop ——
-      // 那会把整个纳管页弹回设置，用户会以为自己被踢出去了。
+      // 那会把整个服务器管理页弹回设置，用户会以为自己被踢出去了。
       ref.invalidate(serversProvider);
       ref.invalidate(overviewProvider);
       showToast(context, '已删除 ${s.name}');

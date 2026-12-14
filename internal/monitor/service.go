@@ -67,7 +67,7 @@ func RunScript(ctx context.Context, cli *ssh.Client, script string) ([]byte, err
 	}
 	done := make(chan result, 1)
 	go func() {
-		out, err := sess.Output(sshpool.PrepareScript(sess, script))
+		out, err := sess.Output(sshpool.PrepareScriptFor(cli, sess, script))
 		done <- result{out: out, err: err}
 	}()
 

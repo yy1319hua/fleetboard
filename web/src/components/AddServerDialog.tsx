@@ -17,6 +17,7 @@ const empty = {
   key_pass: "",
   tags: "",
   monitor_enabled: true,
+  sudo_elevate: false,
 };
 
 type FormState = typeof empty;
@@ -34,11 +35,12 @@ function initialForm(server?: Server): FormState {
     key_pass: "",
     tags: server.tags ?? "",
     monitor_enabled: server.monitor_enabled ?? true,
+    sudo_elevate: server.sudo_elevate ?? false,
   };
 }
 
 /**
- * 纳管服务器：新增与编辑共用。
+ * 服务器管理：新增与编辑共用。
  *
  * **先测后存**：提交时先打 `POST /api/servers/probe`，探通才写库
  * （新增 POST /api/servers，编辑 PUT /api/servers/{id}）。
@@ -125,6 +127,7 @@ export function AddServerDialog({
         auth_method: form.auth_method,
         tags: form.tags.trim(),
         monitor_enabled: form.monitor_enabled,
+        sudo_elevate: form.sudo_elevate,
       };
 
       // 预检只发连接相关字段：name / tags 与连通性无关，openapi 里也没这两个字段。
@@ -160,7 +163,7 @@ export function AddServerDialog({
       description={
         editing
           ? "改完点「测试并保存」：先试连，通了才写入。"
-          : "先试连再纳管；连不上不会留下记录。凭据加密存储，不回显。"
+          : "先试连再管理；连不上不会留下记录。凭据加密存储，不回显。"
       }
       onClose={onClose}
       footer={
@@ -318,7 +321,7 @@ export function AddServerDialog({
         )}
 
         <Field
-          label="纳管方式"
+          label="监控方式"
           htmlFor="srv-monitor"
           hint={
             form.monitor_enabled
@@ -333,6 +336,21 @@ export function AddServerDialog({
           >
             <option value="on">纳入监控（后台轮询）</option>
             <option value="off">仅保存（不轮询）</option>
+          </Select>
+        </Field>
+
+        <Field
+          label="sudo 提权"
+          htmlFor="srv-sudo"
+          hint="登录用户具备免密 sudo 时开启：文件 / 容器 / 运维以 root 执行；终端仍以登录用户连接，可在其中自行 sudo -i"
+        >
+          <Select
+            id="srv-sudo"
+            value={form.sudo_elevate ? "on" : "off"}
+            onChange={(e) => set("sudo_elevate", e.target.value === "on")}
+          >
+            <option value="off">关闭</option>
+            <option value="on">开启（免密 sudo -n）</option>
           </Select>
         </Field>
 

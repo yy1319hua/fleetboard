@@ -60,6 +60,11 @@ components:
           description: |
             false = 「仅保存」：不进后台采集循环，不写指标、不评估告警；
             用户手动打开终端 / 文件 / 容器时仍可连接。省略时服务端按 true 处理。
+        sudo_elevate:
+          type: boolean
+          description: |
+            true = 文件 / 容器 / 运维等需要特权的远端操作以 `sudo -n`（免密 sudo）执行，
+            适用于普通用户登录但有免密 sudo 的机器。终端仍以登录用户连接。默认 false。
     ServerMetric:
       type: object
       properties:
@@ -532,7 +537,7 @@ paths:
       x-app-consumed: true
       summary: 试连 SSH（不落库）
       description: |
-        纳管预检：用请求里的连接参数拨一次 SSH。成功返回 `{ok, elapsed_ms}`，
+        连接预检：用请求里的连接参数拨一次 SSH。成功返回 `{ok, elapsed_ms}`，
         失败返回 502 且**不创建任何记录** —— 连不上的服务器不会进入列表，
         监控循环也不会为它反复探测告警。
         编辑场景可传 `server_id`：留空的字段（含凭据）用库里已存的值补齐。
@@ -605,6 +610,8 @@ paths:
                 private_key: { type: string, description: 留空=不修改 }
                 key_pass: { type: string, description: 留空=不修改 }
                 tags: { type: string }
+                monitor_enabled: { type: boolean, description: 省略=保持原值 }
+                sudo_elevate: { type: boolean, description: 省略=保持原值；true = 特权操作走 sudo -n }
       responses:
         '200':
           description: 成功
@@ -684,7 +691,7 @@ paths:
       x-app-consumed: true
       summary: 按需采样一次（仅「仅保存」的机器使用）
       description: |
-        纳管机器有 30 秒后台采集，不需要调它。「仅保存」不轮询，用户点一下才连一次，
+        管理的机器有 30 秒后台采集，不需要调它。「仅保存」不轮询，用户点一下才连一次，
         把这一瞬间的 CPU/内存/磁盘/负载写进 server_metrics。
         因此曲线上的点是稀疏的——只有被点过的时刻才有数据，不是历史回放。
       parameters:

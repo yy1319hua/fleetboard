@@ -197,7 +197,7 @@ export function ServerMonitorTab() {
           ) : points.length === 0 ? (
             <EmptyState
               title="暂无历史采样"
-              description="采集任务默认每 30 秒运行一次；纳管后需等待一段时间才有曲线。若服务器离线，采集不会产生数据。"
+              description="采集任务默认每 30 秒运行一次；添加后需等待一段时间才有曲线。若服务器离线，采集不会产生数据。"
             />
           ) : (
             <div className="h-[320px] w-full">

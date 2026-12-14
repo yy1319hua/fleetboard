@@ -203,13 +203,14 @@ func runBackground(d *sql.DB, store *settings.Store, pool *sshpool.Pool, masterK
 			ctx, cancel := context.WithTimeout(context.Background(), collectTimeout)
 			defer cancel()
 			cli, err := pool.Get(ctx, s.ID, sshpool.Config{
-				Host:       s.Host,
-				Port:       s.Port,
-				User:       s.SSHUser,
-				AuthMethod: cred.AuthMethod,
-				Password:   cred.Password,
-				PrivateKey: cred.PrivateKey,
-				KeyPass:    cred.KeyPass,
+				Host:        s.Host,
+				Port:        s.Port,
+				User:        s.SSHUser,
+				AuthMethod:  cred.AuthMethod,
+				Password:    cred.Password,
+				PrivateKey:  cred.PrivateKey,
+				KeyPass:     cred.KeyPass,
+				SudoElevate: s.SudoElevate,
 			})
 			if err != nil {
 				noteFail(s, "连接", err)

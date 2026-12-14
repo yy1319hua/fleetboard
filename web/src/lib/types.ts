@@ -15,6 +15,8 @@ export interface Server {
   created_at: string;
   /** false = 「仅保存」：不轮询、无指标与告警。 */
   monitor_enabled: boolean;
+  /** true = 文件 / 容器 / 运维等特权操作以 `sudo -n` 执行。 */
+  sudo_elevate: boolean;
 }
 
 export interface Container {

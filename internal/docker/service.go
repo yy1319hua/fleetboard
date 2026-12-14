@@ -69,7 +69,7 @@ func List(cli *ssh.Client) ([]Container, error) {
 	}
 	defer func() { _ = sess.Close() }()
 
-	out, err := sess.Output(sshpool.PrepareScript(sess, `docker ps -a --format '{{json .}}'`))
+	out, err := sess.Output(sshpool.PrepareScriptFor(cli, sess, `docker ps -a --format '{{json .}}'`))
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +135,7 @@ func Action(cli *ssh.Client, containerID, action string) (string, error) {
 	}
 	defer func() { _ = sess.Close() }()
 
-	out, err := sess.CombinedOutput(sshpool.PrepareScript(sess, fmt.Sprintf("docker %s %s", sub, containerID)))
+	out, err := sess.CombinedOutput(sshpool.PrepareScriptFor(cli, sess, fmt.Sprintf("docker %s %s", sub, containerID)))
 	output := string(out)
 	if err != nil {
 		// 幂等：删除不存在的容器不视为失败
@@ -202,7 +202,7 @@ func runErr(cli *ssh.Client, cmd string) (string, error) {
 		return "", err
 	}
 	defer func() { _ = sess.Close() }()
-	out, err := sess.CombinedOutput(sshpool.PrepareScript(sess, cmd))
+	out, err := sess.CombinedOutput(sshpool.PrepareScriptFor(cli, sess, cmd))
 	return string(out), err
 }
 

@@ -7,7 +7,7 @@ import '../domain/server_facts.dart';
 /// 主机静态配置仓储。
 ///
 /// 契约：`GET /api/servers/:id/facts`，data 为 `model.ServerFacts`。
-/// 404 表示后台还没采到（刚纳管 / 服务器离线），这里返回 null 由 UI 显示
+/// 404 表示后台还没采到（刚添加 / 服务器离线），这里返回 null 由 UI 显示
 /// 「等待采集」，不当作错误——否则概览页会整块进错误态，把「暂无数据」误报成故障。
 class FactsRepository {
   FactsRepository(this._dio);

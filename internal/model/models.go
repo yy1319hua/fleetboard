@@ -15,8 +15,11 @@ type Server struct {
 	Tags             string     `json:"tags"`
 	// MonitorEnabled 为 false = 「仅保存」：不进后台采集循环，不写指标、不评估告警。
 	// 用户手动操作（终端 / 文件 / 容器 / 测试连接）不受影响。
-	MonitorEnabled bool      `json:"monitor_enabled"`
-	CreatedAt      time.Time `json:"created_at"`
+	MonitorEnabled bool `json:"monitor_enabled"`
+	// SudoElevate 为 true = 需要特权的远端操作以 `sudo -n`（免密 sudo）执行，
+	// 适用于普通用户登录但具备免密 sudo 的机器。终端仍以登录用户身份连接。
+	SudoElevate bool      `json:"sudo_elevate"`
+	CreatedAt   time.Time `json:"created_at"`
 }
 
 // SSHCredential 与 Server 一对一，私钥经 AES-256-GCM 加密存储，绝不落明文。

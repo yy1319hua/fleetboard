@@ -6,11 +6,11 @@ import '../../../core/http/providers.dart';
 import '../../overview/domain/bootstrap.dart';
 import '../domain/server_probe.dart';
 
-/// 服务器纳管仓储（M11）。
+/// 服务器管理仓储（M11）。
 ///
 /// 契约要点：
 /// - `POST /api/servers/probe` **不落库**，只试连一次；成功返回耗时，失败 502。
-///   纳管流程因此是「先测后存」：连不上就不产生任何记录。
+///   添加流程因此是「先测后存」：连不上就不产生任何记录。
 /// - `POST /api/servers` 成功返 **201**，失败 400（name/host 为空或凭据非法）。
 /// - `PUT /api/servers/{id}` 更新元信息与凭据；凭据三字段留空 = 保持原值。
 ///   成功后服务端关闭旧连接、状态置 unknown。
@@ -72,6 +72,7 @@ class ServersRepository {
     String? keyPass,
     String tags = '',
     bool monitorEnabled = true,
+    bool sudoElevate = false,
   }) async {
     final resp = await _dio.post<dynamic>(
       '/api/servers',
@@ -87,6 +88,7 @@ class ServersRepository {
         'tags': tags,
         // 省略时后端按「纳入监控」处理；显式 false = 仅保存、不进轮询。
         'monitor_enabled': monitorEnabled,
+        'sudo_elevate': sudoElevate,
       },
     );
     // 创建响应是 {server, probe}：probe 是「体检」结果，决定详情页要显示
@@ -123,6 +125,7 @@ class ServersRepository {
     String? keyPass,
     String tags = '',
     bool? monitorEnabled,
+    bool? sudoElevate,
   }) async {
     final resp = await _dio.put<dynamic>(
       '/api/servers/$id',
@@ -138,6 +141,7 @@ class ServersRepository {
         'tags': tags,
         // 非空才传：后端把「未传」当作保持原值。
         if (monitorEnabled != null) 'monitor_enabled': monitorEnabled,
+        if (sudoElevate != null) 'sudo_elevate': sudoElevate,
       },
     );
     return unwrap<Server>(resp.data, Server.fromJson);

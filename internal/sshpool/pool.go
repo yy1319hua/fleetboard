@@ -23,6 +23,8 @@ type Config struct {
 	Password   string
 	PrivateKey string
 	KeyPass    string
+	// SudoElevate 为 true 时，该连接上的远端命令以 `sudo -n`（免密 sudo）执行。
+	SudoElevate bool
 }
 
 func (c Config) port() int {
@@ -236,6 +238,7 @@ func (p *Pool) Get(ctx context.Context, serverID int64, cfg Config) (*ssh.Client
 		// panic，最终变成 500 + 空响应体——比在这里明确报错难查得多。
 		return nil, errors.New("拨号返回了空连接")
 	}
+	SetElevated(cli, cfg.SudoElevate)
 	return cli, nil
 }
 
@@ -272,6 +275,7 @@ func (p *Pool) invalidate(serverID int64, cli *ssh.Client) {
 		delete(p.entries, serverID)
 	}
 	p.mu.Unlock()
+	forgetElevated(cli)
 	_ = cli.Close()
 }
 
@@ -316,7 +320,7 @@ func (p *Pool) dialOnce(ctx context.Context, serverID int64, cfg Config) (*ssh.C
 
 // Probe 用给定配置拨一次 SSH，成功即刻关闭并返回耗时；**不入池、不缓存**。
 //
-// 纳管预检在没有 serverID 时调用：既没有可复用的连接，也不该为一次性的
+// 连接预检在没有 serverID 时调用：既没有可复用的连接，也不该为一次性的
 // 试探在池子里占一个槽位（否则试探失败还会留下半死条目）。
 func (p *Pool) Probe(ctx context.Context, cfg Config) (time.Duration, error) {
 	start := p.now()
@@ -336,6 +340,7 @@ func (p *Pool) Close(serverID int64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if e, ok := p.entries[serverID]; ok {
+		forgetElevated(e.client)
 		_ = e.client.Close()
 		delete(p.entries, serverID)
 	}
@@ -346,6 +351,7 @@ func (p *Pool) CloseAll() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for id, e := range p.entries {
+		forgetElevated(e.client)
 		_ = e.client.Close()
 		delete(p.entries, id)
 	}

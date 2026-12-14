@@ -71,7 +71,7 @@ export function ServerOverviewTab() {
           </Row>
           <Row label="认证方式">{server.auth_method === "key" ? "SSH 私钥" : "密码"}</Row>
           <Row label="最后心跳">{formatRelative(server.last_heartbeat)}</Row>
-          <Row label="纳管时间">{formatDateTime(server.created_at)}</Row>
+          <Row label="添加时间">{formatDateTime(server.created_at)}</Row>
         </div>
       </section>
 
@@ -88,7 +88,7 @@ export function ServerOverviewTab() {
         ) : !metric ? (
           <EmptyState
             title="暂无采样数据"
-            description="采集任务默认每 30 秒运行一次；若刚纳管，请稍候刷新。"
+            description="采集任务默认每 30 秒运行一次；若刚添加，请稍候刷新。"
           />
         ) : (
           <div className="space-y-3 px-4 py-4">

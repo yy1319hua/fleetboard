@@ -24,6 +24,8 @@ type createServerRequest struct {
 	Tags       string `json:"tags"`
 	// 省略 = 纳入监控（默认）。显式 false = 仅保存，不进轮询。
 	MonitorEnabled *bool `json:"monitor_enabled"`
+	// sudo 提权：true = 需要特权的远端操作以 `sudo -n` 执行（默认 false）。
+	SudoElevate bool `json:"sudo_elevate"`
 }
 
 // createServerHandler 注册服务器；凭据加密后落库，响应不含凭据。
@@ -50,6 +52,7 @@ func createServerHandler(d *sql.DB, masterKey string, pool *sshpool.Pool) gin.Ha
 			Tags:       req.Tags,
 
 			MonitorEnabled: req.MonitorEnabled,
+			SudoElevate:    req.SudoElevate,
 		})
 		if err != nil {
 			Fail(c, ErrBadRequest(err.Error()))
@@ -196,8 +199,10 @@ type updateServerRequest struct {
 	PrivateKey string `json:"private_key"`
 	KeyPass    string `json:"key_pass"`
 	Tags       string `json:"tags"`
-	// 省略 = 保持原值；显式 true/false = 切换纳管模式。
+	// 省略 = 保持原值；显式 true/false = 切换管理方式。
 	MonitorEnabled *bool `json:"monitor_enabled"`
+	// 省略 = 保持原值；显式 true/false = 切换 sudo 提权。
+	SudoElevate *bool `json:"sudo_elevate"`
 }
 
 // updateServerHandler 更新服务器；成功后关闭旧连接、状态置 unknown。
@@ -227,6 +232,7 @@ func updateServerHandler(d *sql.DB, masterKey string, pool *sshpool.Pool) gin.Ha
 			Tags:       req.Tags,
 
 			MonitorEnabled: req.MonitorEnabled,
+			SudoElevate:    req.SudoElevate,
 		})
 		if errors.Is(err, db.ErrServerNotFound) {
 			Fail(c, ErrNotFound("服务器不存在"))
@@ -263,7 +269,7 @@ type probeServerRequest struct {
 
 // probeServerHandler 用给定参数试连一次 SSH，**不落库**。
 //
-// 这是纳管流程从「先建后测」翻转为「先测后存」的关键：连不上就什么都不留下，
+// 这是添加流程从「先建后测」翻转为「先测后存」的关键：连不上就什么都不留下，
 // 列表里不会出现一台永远连不上的机器，监控循环也不会为它反复告警。
 func probeServerHandler(d *sql.DB, masterKey string, pool *sshpool.Pool) gin.HandlerFunc {
 	return func(c *gin.Context) {

@@ -43,6 +43,19 @@ func PrepareScript(sess *ssh.Session, script string) string {
 	return ShPath
 }
 
+// PrepareScriptFor 与 PrepareScript 相同，但连接开启 sudo 提权时改为以 root
+// 身份执行脚本（`sudo -n /bin/sh`，脚本仍经 stdin 送入，不做任何转义）。
+//
+// 依赖被管机配置了免密 sudo（NOPASSWD）；未配置时 sudo -n 会立即失败而不是
+// 挂起等待密码。脚本本身不能再从 stdin 读输入（同 PrepareScript）。
+func PrepareScriptFor(cli *ssh.Client, sess *ssh.Session, script string) string {
+	sess.Stdin = strings.NewReader(script)
+	if Elevated(cli) {
+		return "sudo -n " + ShPath
+	}
+	return ShPath
+}
+
 // ShellQuote 把字符串包成单引号字面量，供必须拼成一行命令的场景使用。
 // 内部单引号用 POSIX 惯用的「闭引号 + 转义引号 + 开引号」写法拼接，
 // bash / sh / zsh 均正确（见 exec_test.go 的用例）。

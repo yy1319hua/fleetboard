@@ -3,15 +3,15 @@
 ![Go](https://img.shields.io/badge/Go-1.21-00ADD8?logo=go&logoColor=white) ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black) ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white) ![PWA](https://img.shields.io/badge/PWA-ready-5A0FC8?logo=pwa&logoColor=white) ![Flutter](https://img.shields.io/badge/Flutter-3.24-02569B?logo=flutter&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)
 [![CI](https://github.com/yy1319hua/fleetboard/actions/workflows/ci.yml/badge.svg)](https://github.com/yy1319hua/fleetboard/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/yy1319hua/fleetboard)](https://github.com/yy1319hua/fleetboard/releases) ![License](https://img.shields.io/github/license/yy1319hua/fleetboard)
 
-个人自用的多服务器管理工具：**SSH 直连纳管**，统一管理文件、Docker 容器、主机监控与告警、Compose 配置与系统包更新；Web 与移动端（PWA）同构，共用一套后端 API。
+个人自用的多服务器管理工具：**SSH 直连管理**，统一管理文件、Docker 容器、主机监控与告警、Compose 配置与系统包更新；Web 与移动端（PWA）同构，共用一套后端 API。
 
 > ⚠️ **声明**：本项目为**个人自用**，未经系统性安全审计与生产验证，按现状（AS-IS）提供。
 > 安装/使用前请自行检查脚本与配置，切勿在重要业务环境直接套用。
-> 目标机将以 root 或专用全权账号纳管，请自行评估风险。
+> 目标机将以 root 或专用全权账号管理，请自行评估风险。
 
 ## 设计要点
 
-- **零配置纳管**：不在被管机安装 Agent，控制面经 SSH/SFTP 直连即可管理。
+- **零配置接入**：不在被管机安装 Agent，控制面经 SSH/SFTP 直连即可管理。
 - **轻量单二进制**：Go + SQLite，单文件部署。
 - **安全优先**：SSH 凭据 AES-256-GCM 加密存储（主密钥仅走环境变量）；`/api/*` 由 JWT 守护，公网仅经 Cloudflare Tunnel 暴露。
 - **同构前端**：React + Vite + PWA，Web 与移动端共用一套代码。
@@ -38,7 +38,7 @@ sudo ./install.sh
 
 ### 升级
 
-> ⚠️ 已安装的机器**严禁重跑 `install.sh`**（会刷新 KEY，已纳管凭据将无法解密）——重跑会被脚本拒绝。
+> ⚠️ 已安装的机器**严禁重跑 `install.sh`**（会刷新 KEY，已保存的凭据将无法解密）——重跑会被脚本拒绝。
 > 升级一律走 `upgrade.sh`：自动备份 `.env`（不动）与数据库快照，旧二进制留 `fleetboard.prev`，health 校验失败自动回滚。
 
 ```bash
@@ -56,7 +56,7 @@ sudo ./upgrade.sh /path/to/fleetboard-vX.Y.Z
 | 路径 | 内容 |
 | --- | --- |
 | `/opt/fleetboard/` | 二进制 + 前端产物 + `.env`（600） |
-| `/var/lib/fleetboard/` | SQLite 数据（纳管记录、凭据密文） |
+| `/var/lib/fleetboard/` | SQLite 数据（服务器记录、凭据密文） |
 | `/etc/systemd/system/fleetboard.service` | systemd 单元 |
 
 ```bash

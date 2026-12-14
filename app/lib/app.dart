@@ -201,7 +201,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const AuditPage(),
               ),
               // 面板自更新：只作用于「当前连接的那台面板」。
-              // 纳管机器上没有面板，别把这两个入口做成按服务器维度。
+              // 管理的机器上没有面板，别把这两个入口做成按服务器维度。
               GoRoute(
                 path: 'upgrade',
                 parentNavigatorKey: _rootNavigatorKey,

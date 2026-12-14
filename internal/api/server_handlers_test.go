@@ -162,7 +162,7 @@ func TestServerStatusOffline(t *testing.T) {
 	}
 }
 
-// ---------- 纳管预检（先测后存） ----------
+// ---------- 连接预检（先测后存） ----------
 
 // 预检失败必须零副作用：连不上的服务器不进列表，也不留半条记录。
 func TestProbeServerFailurePersistsNothing(t *testing.T) {

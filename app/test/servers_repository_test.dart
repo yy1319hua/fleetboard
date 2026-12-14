@@ -7,7 +7,7 @@ import 'package:app/features/servers/data/servers_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// 需求来源：M11.2 —— 纳管从「先建后测」翻转为「先测后存」。
+/// 需求来源：M11.2 —— 管理从「先建后测」翻转为「先测后存」。
 ///
 /// 这里守着三条**会把错误固化进数据库**的约定：
 /// ① 预检打的是 `/api/servers/probe`，不是创建接口（探不通不能留记录）；

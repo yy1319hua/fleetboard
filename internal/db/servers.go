@@ -27,6 +27,8 @@ type CreateServerInput struct {
 	// 用指针而不是 bool：调用方忘填时不该静默变成「仅保存」——
 	// 那会让机器悄悄停采，用户却以为在监控。
 	MonitorEnabled *bool
+	// SudoElevate 为 true = 远端特权操作走 `sudo -n`（默认 false）。
+	SudoElevate bool
 }
 
 // DecryptedCredential 是解密后的凭据，仅用于建立 SSH 连接，调用方即用即弃。
@@ -72,8 +74,8 @@ func CreateServer(d *sql.DB, masterKey string, in CreateServerInput) (*model.Ser
 	defer func() { _ = tx.Rollback() }()
 
 	res, err := tx.Exec(
-		`INSERT INTO servers(name, host, port, ssh_user, auth_method, tags, monitor_enabled) VALUES (?,?,?,?,?,?,?)`,
-		in.Name, in.Host, in.Port, in.SSHUser, in.AuthMethod, in.Tags, boolToInt(monitorEnabled(in.MonitorEnabled)),
+		`INSERT INTO servers(name, host, port, ssh_user, auth_method, tags, monitor_enabled, sudo_elevate) VALUES (?,?,?,?,?,?,?,?)`,
+		in.Name, in.Host, in.Port, in.SSHUser, in.AuthMethod, in.Tags, boolToInt(monitorEnabled(in.MonitorEnabled)), boolToInt(in.SudoElevate),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("插入服务器: %w", err)
@@ -115,6 +117,8 @@ type UpdateServerInput struct {
 	Tags       string
 	// MonitorEnabled 为空 = 保持原值（改名称 / 端口不该顺手改掉监控开关）。
 	MonitorEnabled *bool
+	// SudoElevate 为空 = 保持原值。
+	SudoElevate *bool
 }
 
 // UpdateServer 更新服务器元信息与凭据（凭据重新加密后落库）。
@@ -209,6 +213,15 @@ func UpdateServer(d *sql.DB, masterKey string, id int64, in UpdateServerInput) (
 			return nil, fmt.Errorf("更新监控开关: %w", err)
 		}
 	}
+	// sudo 提权开关同理：nil = 保持原值。
+	if in.SudoElevate != nil {
+		if _, err := tx.Exec(
+			`UPDATE servers SET sudo_elevate = ? WHERE id = ?`,
+			boolToInt(*in.SudoElevate), id,
+		); err != nil {
+			return nil, fmt.Errorf("更新 sudo 提权开关: %w", err)
+		}
+	}
 
 	// 凭据行理论上必然存在（创建时同事务写入）；用 upsert 兜住历史脏数据。
 	if _, err := tx.Exec(
@@ -233,7 +246,7 @@ func UpdateServer(d *sql.DB, masterKey string, id int64, in UpdateServerInput) (
 // ListServers 返回全部服务器（不含凭据）。
 func ListServers(d *sql.DB) ([]model.Server, error) {
 	rows, err := d.Query(
-		`SELECT id, name, host, port, ssh_user, auth_method, connection_status, last_heartbeat, tags, created_at, monitor_enabled
+		`SELECT id, name, host, port, ssh_user, auth_method, connection_status, last_heartbeat, tags, created_at, monitor_enabled, sudo_elevate
 		 FROM servers ORDER BY id`,
 	)
 	if err != nil {
@@ -255,7 +268,7 @@ func ListServers(d *sql.DB) ([]model.Server, error) {
 // GetServer 按 ID 查询服务器；不存在返回 ErrServerNotFound。
 func GetServer(d *sql.DB, id int64) (*model.Server, error) {
 	row := d.QueryRow(
-		`SELECT id, name, host, port, ssh_user, auth_method, connection_status, last_heartbeat, tags, created_at, monitor_enabled
+		`SELECT id, name, host, port, ssh_user, auth_method, connection_status, last_heartbeat, tags, created_at, monitor_enabled, sudo_elevate
 		 FROM servers WHERE id = ?`, id,
 	)
 	s, err := scanServer(row)
@@ -383,14 +396,15 @@ func scanServer(sc interface{ Scan(dest ...any) error }) (*model.Server, error) 
 	var hb sql.NullTime
 	// SQLite 没有布尔类型：驱动返回整数，用 int 接再转，避免依赖驱动的
 	// bool 转换行为（不同版本对 "1"/1 的容忍度不一致）。
-	var monitor int
+	var monitor, sudo int
 	if err := sc.Scan(
 		&s.ID, &s.Name, &s.Host, &s.Port, &s.SSHUser, &s.AuthMethod,
-		&s.ConnectionStatus, &hb, &s.Tags, &s.CreatedAt, &monitor,
+		&s.ConnectionStatus, &hb, &s.Tags, &s.CreatedAt, &monitor, &sudo,
 	); err != nil {
 		return nil, err
 	}
 	s.MonitorEnabled = monitor != 0
+	s.SudoElevate = sudo != 0
 	if hb.Valid {
 		s.LastHeartbeat = &hb.Time
 	}

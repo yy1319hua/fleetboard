@@ -408,7 +408,7 @@ class _ServerScopeField extends ConsumerWidget {
       ),
       data: (list) {
         // 规则指向的服务器可能已被删除：DropdownButton 要求 value 必须命中某一项，
-        // 否则直接抛断言。所以这里补一个"已不在纳管列表"的占位项。
+        // 否则直接抛断言。所以这里补一个"已不在服务器列表"的占位项。
         final orphan = value != 0 && !list.any((server) => server.id == value);
         return DropdownButtonFormField<int>(
           value: value,
@@ -423,7 +423,7 @@ class _ServerScopeField extends ConsumerWidget {
             if (orphan)
               DropdownMenuItem<int>(
                 value: value,
-                child: Text('服务器 #$value（已不在纳管列表）'),
+                child: Text('服务器 #$value（已不在服务器列表）'),
               ),
             for (final server in list)
               DropdownMenuItem<int>(

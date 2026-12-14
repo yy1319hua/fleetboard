@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -10,6 +11,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -39,13 +41,14 @@ func openSSH(c *gin.Context, d *sql.DB, masterKey string, pool *sshpool.Pool, id
 	defer cancel()
 
 	cli, err := pool.Get(ctx, id, sshpool.Config{
-		Host:       s.Host,
-		Port:       s.Port,
-		User:       s.SSHUser,
-		AuthMethod: cred.AuthMethod,
-		Password:   cred.Password,
-		PrivateKey: cred.PrivateKey,
-		KeyPass:    cred.KeyPass,
+		Host:        s.Host,
+		Port:        s.Port,
+		User:        s.SSHUser,
+		AuthMethod:  cred.AuthMethod,
+		Password:    cred.Password,
+		PrivateKey:  cred.PrivateKey,
+		KeyPass:     cred.KeyPass,
+		SudoElevate: s.SudoElevate,
 	})
 	if err != nil {
 		return nil, ErrBadGateway("SSH 连接失败: " + err.Error())
@@ -76,9 +79,10 @@ func openSFTP(c *gin.Context, d *sql.DB, masterKey string, pool *sshpool.Pool, i
 	}
 
 	// 带缓冲：超时分支返回后协程仍会写一次，缓冲区保证它不会卡在发送上泄漏。
+	elevated := sshpool.Elevated(cli)
 	done := make(chan sftpResult, 1)
 	go func() {
-		sc, err := sftp.NewClient(cli)
+		sc, err := newSFTPClient(cli, elevated)
 		done <- sftpResult{client: sc, err: err}
 	}()
 
@@ -95,6 +99,74 @@ func openSFTP(c *gin.Context, d *sql.DB, masterKey string, pool *sshpool.Pool, i
 		pool.Close(id)
 		return nil, ErrBadGateway("SFTP 会话超时：主机接受了连接但未响应 sftp 子系统，常见于限制并发 SSH 连接的主机")
 	}
+}
+
+// elevatedSFTPCommand 以 root 身份启动 sftp-server。
+//
+// 不能直接用 ssh 的 sftp 子系统：子系统进程始终以登录用户身份运行，终端里
+// `sudo -i` 只改变那一个终端会话，SFTP 拿不到 root。这里改为 exec 一个
+// `sudo -n /bin/sh`，由它找到并 exec sftp-server，再经 stdin/stdout 用
+// pkg/sftp 的 NewClientPipe 说 SFTP 协议。
+//
+// 路径按常见发行版依次试探；找不到就明确失败，不静默退回普通用户。
+const elevatedSFTPCommand = `sudo -n /bin/sh -c 'for p in /usr/lib/openssh/sftp-server /usr/libexec/openssh/sftp-server /usr/libexec/sftp-server /usr/lib/ssh/sftp-server /usr/lib/sftp-server /usr/sbin/sftp-server; do [ -x "$p" ] && exec "$p"; done; exec sftp-server'`
+
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
+// newSFTPClient 按是否需要提权建立 SFTP 会话。
+func newSFTPClient(cli *ssh.Client, elevated bool) (*sftp.Client, error) {
+	if !elevated {
+		return sftp.NewClient(cli)
+	}
+
+	sess, err := cli.NewSession()
+	if err != nil {
+		return nil, err
+	}
+	stdin, err := sess.StdinPipe()
+	if err != nil {
+		_ = sess.Close()
+		return nil, err
+	}
+	stdout, err := sess.StdoutPipe()
+	if err != nil {
+		_ = sess.Close()
+		return nil, err
+	}
+	var errBuf lockedBuffer
+	sess.Stderr = &errBuf
+	if err := sess.Start(elevatedSFTPCommand); err != nil {
+		_ = sess.Close()
+		return nil, err
+	}
+
+	sc, err := sftp.NewClientPipe(stdout, stdin)
+	if err != nil {
+		_ = sess.Close()
+		if msg := strings.TrimSpace(errBuf.String()); msg != "" {
+			return nil, fmt.Errorf("SFTP 提权失败: %s", msg)
+		}
+		return nil, fmt.Errorf("SFTP 提权失败（请确认登录用户具备免密 sudo 且系统存在 sftp-server）: %w", err)
+	}
+	// 客户端关闭时 stdin 管道关闭，远端 sftp-server 收到 EOF 退出；这里等它
+	// 结束以回收会话资源。
+	go func() { _ = sess.Wait() }()
+	return sc, nil
 }
 
 // fileErr 把 SFTP 的原始错误翻译成可操作的 HTTP 状态与文案。

@@ -166,7 +166,7 @@ func TestDeleteServerNotFound(t *testing.T) {
 	}
 }
 
-// 「仅保存」是新增的可选纳管模式，默认必须仍是纳入监控——
+// 「仅保存」是新增的可选管理模式，默认必须仍是纳入监控——
 // 否则升级后所有既有服务器会悄悄停采，用户却以为还在监控。
 func TestCreateServerMonitorDefaultsOn(t *testing.T) {
 	d := openTestDB(t)
@@ -242,5 +242,47 @@ func TestUpdateServerMonitorToggle(t *testing.T) {
 	}
 	if s3.MonitorEnabled {
 		t.Error("显式 false 应切换为「仅保存」")
+	}
+}
+
+func TestServerSudoElevatePersistsAndKeepsOnNil(t *testing.T) {
+	d := openTestDB(t)
+	defer d.Close()
+
+	s, err := CreateServer(d, testMasterKey, CreateServerInput{
+		Name: "u", Host: "u", AuthMethod: "password", Password: "pw", SudoElevate: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.SudoElevate {
+		t.Fatal("创建时 sudo_elevate=true 未落库")
+	}
+	got, err := GetServer(d, s.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.SudoElevate {
+		t.Error("GetServer 未读回 sudo_elevate")
+	}
+
+	// 只改名称、不带开关：原值不能被顺手改掉（nil ≠ false）。
+	s2, err := UpdateServer(d, testMasterKey, s.ID, UpdateServerInput{Name: "u2", Host: "u"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s2.SudoElevate {
+		t.Error("未传 sudo_elevate 时不应改变原值")
+	}
+
+	off := false
+	s3, err := UpdateServer(d, testMasterKey, s.ID, UpdateServerInput{
+		Name: "u2", Host: "u", SudoElevate: &off,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s3.SudoElevate {
+		t.Error("显式 false 应关闭 sudo 提权")
 	}
 }

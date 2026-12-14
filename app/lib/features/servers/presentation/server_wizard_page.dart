@@ -20,7 +20,7 @@ import '../domain/private_key_validator.dart';
 /// 编辑模式（传入 [server]）：元信息预填；凭据默认「已保存，留空则不修改」，
 /// 只有打开「更换凭据」或切换认证方式时才要求重新填写。
 ///
-/// **纳管方式**是独立选择：纳入监控（后台轮询）或仅保存（不轮询）。
+/// **监控方式**是独立选择：纳入监控（后台轮询）或仅保存（不轮询）。
 /// 后者为共享主机 / 按流量计费 / 易被限流的机器准备——保存仍会做一次连接验证，
 /// 但之后不再由采集循环反复连接。
 class ServerWizardPage extends ConsumerStatefulWidget {
@@ -57,6 +57,9 @@ class _ServerWizardPageState extends ConsumerState<ServerWizardPage> {
   /// 是否纳入后台轮询。false = 仅保存（不采集、不告警）。
   bool _monitorEnabled = true;
 
+  /// 是否启用 sudo 提权（免密 sudo）：文件 / 容器 / 运维以 root 执行。
+  bool _sudoElevate = false;
+
   bool _submitting = false;
 
   /// 创建时后端顺手做的那次体检结果：成功说明配置卡有内容了，
@@ -84,6 +87,7 @@ class _ServerWizardPageState extends ConsumerState<ServerWizardPage> {
       _user.text = s.sshUser;
       _authMethod = s.authMethod;
       _monitorEnabled = s.monitorEnabled;
+      _sudoElevate = s.sudoElevate;
       _replaceCredential = false;
     }
   }
@@ -270,7 +274,7 @@ class _ServerWizardPageState extends ConsumerState<ServerWizardPage> {
           style: theme.textTheme.bodySmall?.copyWith(color: AppColors.faint),
         ),
         const SizedBox(height: AppSpacing.lg),
-        Text('纳管方式', style: theme.textTheme.titleSmall),
+        Text('监控方式', style: theme.textTheme.titleSmall),
         const SizedBox(height: AppSpacing.sm),
         SegmentedButton<bool>(
           segments: const <ButtonSegment<bool>>[
@@ -298,6 +302,30 @@ class _ServerWizardPageState extends ConsumerState<ServerWizardPage> {
                   '文件或容器时仍会按需连接；保存时只做一次连接验证。',
           style: theme.textTheme.bodySmall
               ?.copyWith(color: AppColors.faint, height: 1.5),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('sudo 提权', style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(
+                    '登录用户具备免密 sudo 时开启：文件、容器、运维以 root 执行；'
+                    '终端仍以登录用户连接，可在其中自行 sudo -i。',
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: AppColors.faint, height: 1.5),
+                  ),
+                ],
+              ),
+            ),
+            Switch(
+              value: _sudoElevate,
+              onChanged: (v) => setState(() => _sudoElevate = v),
+            ),
+          ],
         ),
       ],
     );
@@ -567,6 +595,10 @@ class _ServerWizardPageState extends ConsumerState<ServerWizardPage> {
                   label: '监控',
                   value: _monitorEnabled ? '纳入监控（后台轮询）' : '仅保存（不轮询）',
                 ),
+                _ReviewRow(
+                  label: 'sudo 提权',
+                  value: _sudoElevate ? '开启（免密 sudo）' : '关闭',
+                ),
                 if (widget.isEdit)
                   _ReviewRow(
                     label: '凭据',
@@ -757,6 +789,7 @@ class _ServerWizardPageState extends ConsumerState<ServerWizardPage> {
           privateKey: privateKey,
           keyPass: keyPass,
           monitorEnabled: _monitorEnabled,
+          sudoElevate: _sudoElevate,
         );
         _probe = created.probe;
       } else {
@@ -773,6 +806,7 @@ class _ServerWizardPageState extends ConsumerState<ServerWizardPage> {
           // 向导没有标签输入，编辑时原样保留，避免顺手把已有标签清掉。
           tags: editing.tags,
           monitorEnabled: _monitorEnabled,
+          sudoElevate: _sudoElevate,
         );
       }
 

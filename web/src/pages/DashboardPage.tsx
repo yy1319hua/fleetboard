@@ -61,7 +61,7 @@ export function DashboardPage() {
       ) : servers.length === 0 ? (
         <div className="rounded-card border border-border bg-surface-1">
           <EmptyState
-            title="还没有纳管服务器"
+            title="还没有添加服务器"
             description="点「添加服务器」，填入 SSH 地址与凭据即可。凭据会加密存储在控制面本地，不会明文落库。"
             action={
               <Button variant="primary" onClick={() => setAddOpen(true)}>

@@ -45,7 +45,7 @@ export function useLatestMetric(serverID: number) {
 }
 
 /**
- * 主机静态配置。404 表示后台还没采到（刚纳管 / 服务器离线），
+ * 主机静态配置。404 表示后台还没采到（刚添加 / 服务器离线），
  * 视为 null 让概览卡显示「等待采集」，而不是抛错让整页进错误态。
  * 配置变化很慢，5 分钟刷新一次足够。
  */
@@ -77,6 +77,7 @@ export interface CreateServerInput {
   key_pass?: string;
   tags?: string;
   monitor_enabled?: boolean;
+  sudo_elevate?: boolean;
 }
 
 export function useCreateServer() {
@@ -127,7 +128,7 @@ export interface ProbeResult {
 }
 
 /**
- * 试连但**不落库**。纳管流程靠它把「连不上」挡在写库之前：
+ * 试连但**不落库**。添加流程靠它把「连不上」挡在写库之前：
  * 探不通时列表里不会出现一台永远连不上的机器。
  */
 export function useProbeServer() {

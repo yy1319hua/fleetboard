@@ -100,7 +100,7 @@ func TestGetFactsMissing(t *testing.T) {
 	}
 }
 
-// 删除服务器后配置行必须跟着走：否则重新纳管同一 id 时会先闪出上一台机器的
+// 删除服务器后配置行必须跟着走：否则重新添加同一 id 时会先闪出上一台机器的
 // CPU 型号与磁盘，比空白更误导。
 func TestFactsCascadeOnServerDelete(t *testing.T) {
 	d := openTestDB(t)

@@ -9,7 +9,7 @@ import '../../../servers/data/servers_repository.dart';
 
 /// 服务器详情 · 运维段。
 ///
-/// 放「对这台机器动手」的入口：包更新、Compose 编排、以及删除纳管。
+/// 放「对这台机器动手」的入口：包更新、Compose 编排、以及删除服务器。
 /// 删除放在最底部且必须长按——它是这段里唯一不可撤销的操作。
 class ServerOpsTab extends ConsumerWidget {
   const ServerOpsTab({super.key, required this.serverId});
@@ -55,12 +55,12 @@ class ServerOpsTab extends ConsumerWidget {
         const SizedBox(height: 8),
         if (server == null)
           Text(
-            '这台服务器已不在纳管列表中。',
+            '这台服务器已不在服务器列表中。',
             style: theme.textTheme.bodySmall,
           )
         else ...[
           _kv(theme, '服务器编号', '#${server.id}'),
-          _kv(theme, '纳管时间', _fmt(server.createdAt)),
+          _kv(theme, '添加时间', _fmt(server.createdAt)),
           _kv(theme, '地址', '${server.host}:${server.port}'),
         ],
         const Divider(height: 32),
@@ -72,7 +72,7 @@ class ServerOpsTab extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          '删除纳管只是把服务器从面板里移除，不会动目标机器上的任何东西；'
+          '删除服务器只是把服务器从面板里移除，不会动目标机器上的任何东西；'
           '但面板从此无法再连接它，需要重新填写凭据才能加回来。',
           style: theme.textTheme.bodySmall,
         ),
@@ -87,12 +87,12 @@ class ServerOpsTab extends ConsumerWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-    // 长按已经过滤掉误触，这里再确认一次是因为「删除纳管」在用户心智里
+    // 长按已经过滤掉误触，这里再确认一次是因为「删除服务器」在用户心智里
     // 很容易和「卸载软件」混淆，值得多说一句。
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除纳管？'),
+        title: const Text('删除服务器？'),
         content: const Text('目标机器不受影响，但面板将无法再连接它。'),
         actions: [
           TextButton(

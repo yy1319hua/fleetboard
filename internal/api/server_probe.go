@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/pkg/sftp"
 	"github.com/yy1319hua/fleetboard/internal/db"
 	"github.com/yy1319hua/fleetboard/internal/model"
 	"github.com/yy1319hua/fleetboard/internal/monitor"
@@ -47,13 +46,14 @@ func probeServer(ctx context.Context, d *sql.DB, masterKey string, pool *sshpool
 	}
 
 	cli, err := pool.Get(ctx, s.ID, sshpool.Config{
-		Host:       s.Host,
-		Port:       s.Port,
-		User:       s.SSHUser,
-		AuthMethod: cred.AuthMethod,
-		Password:   cred.Password,
-		PrivateKey: cred.PrivateKey,
-		KeyPass:    cred.KeyPass,
+		Host:        s.Host,
+		Port:        s.Port,
+		User:        s.SSHUser,
+		AuthMethod:  cred.AuthMethod,
+		Password:    cred.Password,
+		PrivateKey:  cred.PrivateKey,
+		KeyPass:     cred.KeyPass,
+		SudoElevate: s.SudoElevate,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("SSH 连接失败: %w", err)
@@ -111,15 +111,21 @@ func probeSFTP(ctx context.Context, cli *ssh.Client) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, sftpHandshakeTimeout)
 	defer cancel()
 
+	elevated := sshpool.Elevated(cli)
 	done := make(chan sftpResult, 1)
 	go func() {
-		c, err := sftp.NewClient(cli)
+		c, err := newSFTPClient(cli, elevated)
 		done <- sftpResult{client: c, err: err}
 	}()
 
 	select {
 	case r := <-done:
 		if r.err != nil {
+			// 提权失败 ≠ 子系统不可用：前者是配置问题（无免密 sudo / 无 sftp-server），
+			// 结论未知（留 -1）并报出来，而不是把文件 Tab 藏掉。
+			if elevated && strings.Contains(r.err.Error(), "提权失败") {
+				return false, r.err
+			}
 			// 服务端回了拒绝，说明子系统不可用 —— 这是确定结论，不是探测失败。
 			return false, nil
 		}
@@ -132,7 +138,7 @@ func probeSFTP(ctx context.Context, cli *ssh.Client) (bool, error) {
 
 // serverProbeHandler 手动重新体检（针对已存在的机器，带 id）。
 //
-// 与 POST /servers/probe 的区别：那个是「纳管预检」，还没落库、只为确认能连；
+// 与 POST /servers/probe 的区别：那个是「连接预检」，还没落库、只为确认能连；
 // 这个是「已保存机器的体检」，会采配置并写库。
 //
 // POST /api/servers/:id/probe
@@ -169,7 +175,7 @@ func serverProbeHandler(d *sql.DB, masterKey string, pool *sshpool.Pool) gin.Han
 //
 // POST /api/servers/:id/sample
 //
-// 纳管机器有 30 秒的后台采集，不需要调它；这里存在的原因只是「仅保存」
+// 管理的机器有 30 秒的后台采集，不需要调它；这里存在的原因只是「仅保存」
 // 不能轮询——用户点一下，才连一次，把这一瞬间的四个值写进时序表。
 // 因此曲线上的点是稀疏的：只有被点过的时刻才有数，不是历史回放。
 func sampleServerHandler(d *sql.DB, masterKey string, pool *sshpool.Pool) gin.HandlerFunc {
@@ -193,13 +199,14 @@ func sampleServerHandler(d *sql.DB, masterKey string, pool *sshpool.Pool) gin.Ha
 		defer cancel()
 
 		cli, err := pool.Get(ctx, id, sshpool.Config{
-			Host:       s.Host,
-			Port:       s.Port,
-			User:       s.SSHUser,
-			AuthMethod: cred.AuthMethod,
-			Password:   cred.Password,
-			PrivateKey: cred.PrivateKey,
-			KeyPass:    cred.KeyPass,
+			Host:        s.Host,
+			Port:        s.Port,
+			User:        s.SSHUser,
+			AuthMethod:  cred.AuthMethod,
+			Password:    cred.Password,
+			PrivateKey:  cred.PrivateKey,
+			KeyPass:     cred.KeyPass,
+			SudoElevate: s.SudoElevate,
 		})
 		if err != nil {
 			Fail(c, ErrBadGateway("SSH 连接失败: "+err.Error()))

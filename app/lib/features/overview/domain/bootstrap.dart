@@ -19,6 +19,10 @@ class Server with _$Server {
     @JsonKey(name: 'created_at') required DateTime createdAt,
     /// false = 「仅保存」：后台不轮询，指标与告警都不会有。默认 true 兼容旧服务端。
     @JsonKey(name: 'monitor_enabled') @Default(true) bool monitorEnabled,
+
+    /// true = 需要特权的远端操作（文件 / 容器 / 运维）以 `sudo -n` 执行。
+    /// 默认 false 兼容旧服务端。
+    @JsonKey(name: 'sudo_elevate') @Default(false) bool sudoElevate,
   }) = _Server;
 
   factory Server.fromJson(Map<String, dynamic> json) => _$ServerFromJson(json);

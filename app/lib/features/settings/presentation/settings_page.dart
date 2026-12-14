@@ -63,7 +63,7 @@ class SettingsPage extends ConsumerWidget {
             children: <Widget>[
               _EntryTile(
                 icon: Icons.dns_outlined,
-                title: '服务器纳管',
+                title: '服务器管理',
                 subtitle: '新增 / 测试连接 / 删除',
                 onTap: () => context.push('/settings/servers'),
               ),

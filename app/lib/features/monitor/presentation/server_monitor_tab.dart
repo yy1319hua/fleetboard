@@ -143,7 +143,7 @@ class _ServerMonitorTabState extends ConsumerState<ServerMonitorTab>
             value: state,
             emptyHint: monitorEnabled
                 ? '这个时间窗内还没有采样。面板每 30 秒采一次，'
-                    '纳管后约半分钟才会出现第一条。'
+                    '添加后约半分钟才会出现第一条。'
                 : '还没有任何采样点。这台机器设为「仅保存」，不会后台采集——'
                     '点上方「立即采样」，采一次就有一个点。',
             onRetry: () => ref.read(metricsProvider(key).notifier).load(),

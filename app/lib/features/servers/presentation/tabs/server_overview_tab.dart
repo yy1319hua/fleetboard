@@ -67,7 +67,7 @@ class _ServerOverviewTabState extends ConsumerState<ServerOverviewTab>
     final state = ref.watch(overviewProvider);
     return AsyncStateView<BootstrapResponse>(
       value: state,
-      emptyHint: '这台服务器已不在纳管列表中，可能已在 Web 端被删除。',
+      emptyHint: '这台服务器已不在服务器列表中，可能已在 Web 端被删除。',
       isEmpty: (data) => !data.servers.any((s) => s.id == widget.serverId),
       onRetry: () => ref.read(overviewProvider.notifier).load(),
       builder: (data) {
@@ -246,9 +246,9 @@ class _MetricsCard extends StatelessWidget {
             if (m == null)
               Text(
                 monitorEnabled
-                    ? '还没有采集到指标。面板默认每分钟采样一次，首次纳管后约一分钟出现。'
+                    ? '还没有采集到指标。面板默认每分钟采样一次，首次添加后约一分钟出现。'
                     : '这台服务器设为「仅保存」，后台不会主动连接，所以没有指标与告警。'
-                        '需要监控时编辑它，把纳管方式切回「纳入监控」。',
+                        '需要监控时编辑它，把监控方式切回「纳入监控」。',
                 style: theme.textTheme.bodySmall,
               )
             else ...[

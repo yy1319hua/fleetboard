@@ -189,7 +189,7 @@ func Action(cli *ssh.Client, p, action string, roots []string) (string, error) {
 	defer func() { _ = sess.Close() }()
 
 	// 合并 stderr，便于把 compose 报错回传给前端
-	out, err := sess.CombinedOutput(sshpool.PrepareScript(sess, cmd))
+	out, err := sess.CombinedOutput(sshpool.PrepareScriptFor(cli, sess, cmd))
 	if err != nil {
 		return string(out), fmt.Errorf("docker compose %s 失败: %w", action, err)
 	}
