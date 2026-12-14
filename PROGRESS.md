@@ -11,7 +11,7 @@
 - [x] M1.4 回归测试与三端验证（gofmt / vet / go test 14 包全绿；flutter analyze 无问题 + 157 测试；tsc + vite build 通过）
 - [x] M1.5 在 sanbox 重新提交（原提交 `6f83f24` / `5cada9c` 随旧容器丢失）
 - [x] M1.6 推送 main + CI + tag v0.5.10 + Release
-- [ ] M1.7 用户升级并 `systemctl restart fleetboard`
+- [x] M1.7 用户升级并 `systemctl restart fleetboard`
 
 ## 进度日志
 
@@ -20,3 +20,4 @@
 | 2026-12-15 04:02 | workbuddy-agent | M1.1–M1.4（工作树已就绪，待重新提交） | — | sanbox 容器重建后从本机 `/root/work/fb` 同步恢复 |
 | 2026-12-15 04:07 | workbuddy-agent | M1.5 在 sanbox 重新提交 | 606f242, 00b6dcc | 功能提交 606f242 + 版本提交 00b6dcc（0.5.10+26，versionCode 2026） |
 | 2026-12-15 04:20 | workbuddy-agent | M1.6 推送 main + CI + tag + Release | 606f242/00b6dcc/b9ee250, tag v0.5.10 | CI 49382184557 五 job 全绿；Release 49382669549 两 job 全绿；5 资产；APK aapt 实测 versionCode=2026 versionName=0.5.10 |
+| 2026-12-15 04:33 | workbuddy-agent | M1.7 线上 amd1 升级 v0.5.8 → v0.5.10 | 498492f | upgrade.sh 离线升级成功；health 返回 v0.5.10 / schema 0009_sudo_elevate.sql；DB 快照已备份；.env 未改动 |
