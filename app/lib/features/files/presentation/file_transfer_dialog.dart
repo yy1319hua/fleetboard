@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/api_exception.dart';
+import '../../../core/theme/design_tokens.dart';
 import '../../overview/domain/bootstrap.dart';
 import '../../servers/application/servers_provider.dart';
 import '../application/file_browser_notifier.dart';
@@ -269,7 +270,7 @@ class _FileTransferDialogState extends ConsumerState<_FileTransferDialog> {
       children: <Widget>[
         Text(
           job.toPath,
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+          style: const TextStyle(fontFamily: 'monospace', fontSize: AppFontSizes.monoSm),
         ),
         const SizedBox(height: 12),
         Text(_statusText(job), style: theme.textTheme.bodyMedium),
@@ -340,7 +341,7 @@ class _FileTransferDialogState extends ConsumerState<_FileTransferDialog> {
         const SizedBox(height: 4),
         Text(
           toPath,
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+          style: const TextStyle(fontFamily: 'monospace', fontSize: AppFontSizes.monoSm),
         ),
         const SizedBox(height: 8),
         Text(
@@ -367,7 +368,7 @@ class _FileTransferDialogState extends ConsumerState<_FileTransferDialog> {
       children: <Widget>[
         Text(
           '源：${widget.entry.path}',
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+          style: const TextStyle(fontFamily: 'monospace', fontSize: AppFontSizes.monoSm),
         ),
         const SizedBox(height: 12),
         serversAsync.when(
@@ -415,7 +416,7 @@ class _FileTransferDialogState extends ConsumerState<_FileTransferDialog> {
                         : '绝对路径，不存在会自动创建',
                     border: const OutlineInputBorder(),
                   ),
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: AppFontSizes.mono),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -425,7 +426,7 @@ class _FileTransferDialogState extends ConsumerState<_FileTransferDialog> {
                     labelText: widget.entry.dir ? '目标目录名' : '目标文件名',
                     border: const OutlineInputBorder(),
                   ),
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: AppFontSizes.mono),
                 ),
                 const SizedBox(height: 12),
                 Text(
