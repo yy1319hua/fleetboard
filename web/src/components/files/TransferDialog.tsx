@@ -14,6 +14,7 @@ import {
   type TransferJob,
 } from "@/lib/files";
 import { formatBytes } from "@/lib/format";
+import { RemoteDirectoryPicker } from "@/components/files/RemoteDirectoryPicker";
 import { useServers } from "@/lib/queries";
 import type { FileEntry, Server } from "@/lib/types";
 
@@ -47,6 +48,7 @@ export function TransferDialog({
   const [confirming, setConfirming] = useState(false);
   const [job, setJob] = useState<TransferJob | null>(null);
   const [loadingHome, setLoadingHome] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
@@ -65,6 +67,7 @@ export function TransferDialog({
     setConfirming(false);
     setError(null);
     setBusy(false);
+    setPickerOpen(false);
   }, [open, entry?.path, entry?.name]);
 
   // 选目标服务器后，取它的登录目录作为默认目标目录。
@@ -231,6 +234,7 @@ export function TransferDialog({
   })();
 
   return (
+    <>
     <Dialog open={open} title="复制到其他服务器" description={`源：${sourceServer.name} · ${entry.path}`} onClose={onClose} footer={footer}>
       {job ? (
         <div className="space-y-3">
@@ -308,14 +312,27 @@ export function TransferDialog({
           {others.length === 0 ? (
             <p className="text-caption text-text-faint">没有其它服务器可复制到（同机复制请用行内「复制」）。</p>
           ) : null}
-          <Field label="目标目录" htmlFor="tgt-dir" hint={loadingHome ? "正在读取目标服务器登录目录…" : "绝对路径，不存在会自动创建"}>
-            <Input
-              id="tgt-dir"
-              value={targetDir}
-              onChange={(e) => setTargetDir(e.target.value)}
-              placeholder="/root"
-              className="font-mono"
-            />
+          <Field label="目标目录" htmlFor="tgt-dir" hint={loadingHome ? "正在读取目标服务器登录目录…" : "绝对路径，不存在会自动创建；可右侧选择目录"}>
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <Input
+                  id="tgt-dir"
+                  value={targetDir}
+                  onChange={(e) => setTargetDir(e.target.value)}
+                  placeholder="/root"
+                  className="font-mono"
+                />
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="shrink-0"
+                disabled={!targetId || busy || loadingHome}
+                onClick={() => setPickerOpen(true)}
+              >
+                选择目录
+              </Button>
+            </div>
           </Field>
           <Field label={entry.dir ? "目标目录名" : "目标文件名"} htmlFor="tgt-name">
             <Input id="tgt-name" value={targetName} onChange={(e) => setTargetName(e.target.value)} className="font-mono" />
@@ -327,5 +344,16 @@ export function TransferDialog({
         </div>
       )}
     </Dialog>
+    <RemoteDirectoryPicker
+      open={pickerOpen && open}
+      serverId={targetId ? Number(targetId) : null}
+      initialPath={targetDir}
+      onClose={() => setPickerOpen(false)}
+      onPick={(p) => {
+        setTargetDir(p);
+        setPickerOpen(false);
+      }}
+    />
+    </>
   );
 }

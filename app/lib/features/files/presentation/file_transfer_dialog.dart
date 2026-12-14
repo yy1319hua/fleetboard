@@ -14,6 +14,7 @@ import '../domain/file_sizes.dart';
 import '../domain/files_error.dart';
 import '../domain/remote_path.dart';
 import '../domain/transfer_job.dart';
+import 'remote_directory_picker.dart';
 
 /// 跨机复制（面板中转）对话框。
 ///
@@ -83,6 +84,19 @@ class _FileTransferDialogState extends ConsumerState<_FileTransferDialog> {
       _dirCtrl.text = '/';
     } finally {
       if (mounted && _targetId == id) setState(() => _loadingHome = false);
+    }
+  }
+
+  Future<void> _pickTargetDir() async {
+    final targetId = _targetId;
+    if (targetId == null) return;
+    final picked = await showRemoteDirectoryPicker(
+      context: context,
+      serverId: targetId,
+      initialPath: _dirCtrl.text.trim(),
+    );
+    if (picked != null && mounted) {
+      setState(() => _dirCtrl.text = picked);
     }
   }
 
@@ -413,8 +427,15 @@ class _FileTransferDialogState extends ConsumerState<_FileTransferDialog> {
                     labelText: '目标目录',
                     helperText: _loadingHome
                         ? '正在读取目标服务器登录目录…'
-                        : '绝对路径，不存在会自动创建',
+                        : '绝对路径，不存在会自动创建；可右侧选择目录',
                     border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      tooltip: '选择目录',
+                      icon: const Icon(Icons.folder_open_outlined),
+                      onPressed: _busy || _loadingHome || _targetId == null
+                          ? null
+                          : _pickTargetDir,
+                    ),
                   ),
                   style: const TextStyle(fontFamily: 'monospace', fontSize: AppFontSizes.mono),
                 ),

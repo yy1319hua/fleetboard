@@ -29,7 +29,12 @@ export function Dialog({
     if (!open) return;
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key !== "Escape") return;
+      // 叠开的弹窗里只关最上层：拿 DOM 里最后一个 role=dialog 作准。
+      const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"]');
+      const top = dialogs[dialogs.length - 1];
+      if (top && top !== panelRef.current) return;
+      onClose();
     };
     document.addEventListener("keydown", onKey);
     // 打开时聚焦首个可交互元素
