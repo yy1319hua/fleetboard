@@ -24,6 +24,11 @@ import (
 
 // openSSH 建立到被管机的 SSH 连接（来自连接池）。
 func openSSH(c *gin.Context, d *sql.DB, masterKey string, pool *sshpool.Pool, id int64) (*ssh.Client, error) {
+	return openSSHCtx(c.Request.Context(), d, masterKey, pool, id)
+}
+
+// openSSHCtx 与 openSSH 相同，但接受任意 context（后台跨机复制任务用）。
+func openSSHCtx(parent context.Context, d *sql.DB, masterKey string, pool *sshpool.Pool, id int64) (*ssh.Client, error) {
 	s, err := db.GetServer(d, id)
 	if errors.Is(err, db.ErrServerNotFound) {
 		return nil, ErrNotFound("服务器不存在")
@@ -37,7 +42,7 @@ func openSSH(c *gin.Context, d *sql.DB, masterKey string, pool *sshpool.Pool, id
 		return nil, err
 	}
 
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 15*time.Second)
 	defer cancel()
 
 	cli, err := pool.Get(ctx, id, sshpool.Config{
@@ -73,7 +78,12 @@ type sftpResult struct {
 // 就会永久挂住。这里用协程 + select 兜底：超时后关闭整条 SSH 连接，让那个
 // 协程收到 EOF 自行退出，并把它从池里摘掉，避免半死连接被后续请求复用。
 func openSFTP(c *gin.Context, d *sql.DB, masterKey string, pool *sshpool.Pool, id int64) (*sftp.Client, error) {
-	cli, err := openSSH(c, d, masterKey, pool, id)
+	return openSFTPCtx(c.Request.Context(), d, masterKey, pool, id)
+}
+
+// openSFTPCtx 与 openSFTP 相同，但接受任意 context（后台跨机复制任务用）。
+func openSFTPCtx(ctx context.Context, d *sql.DB, masterKey string, pool *sshpool.Pool, id int64) (*sftp.Client, error) {
+	cli, err := openSSHCtx(ctx, d, masterKey, pool, id)
 	if err != nil {
 		return nil, err
 	}

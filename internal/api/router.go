@@ -141,6 +141,12 @@ func NewRouter(opts RouterOptions) *gin.Engine {
 	authed.DELETE("/servers/:id/files", deleteFileHandler(opts.DB, opts.MasterKey, opts.Pool))
 	authed.GET("/servers/:id/files/stat", statFileHandler(opts.DB, opts.MasterKey, opts.Pool))
 
+	// 跨机复制（面板中转，全局串行队列）：源/目标两端都由面板连接
+	transferMgr := newTransferManager(opts.DB, opts.MasterKey, opts.Pool)
+	authed.POST("/files/transfer", createTransferHandler(transferMgr))
+	authed.GET("/files/transfer/:job_id", getTransferHandler(transferMgr))
+	authed.POST("/files/transfer/:job_id/cancel", cancelTransferHandler(transferMgr))
+
 	// Compose 配置管理
 	// compose.roots 白名单每请求解析：settings 有值用 settings（热生效），否则回落启动配置
 	composeRoots := func() []string {

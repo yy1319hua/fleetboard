@@ -6,7 +6,7 @@ import '../../domain/file_sizes.dart';
 import '../../../../core/constants.dart';
 
 /// 文件/目录操作项。
-enum FileAction { download, edit, properties, rename, copy, remove }
+enum FileAction { download, edit, properties, rename, copy, transfer, remove }
 
 /// 弹出文件操作菜单。返回 null 表示用户放弃。
 ///
@@ -75,6 +75,11 @@ Future<FileAction?> showFileActions(BuildContext context, FileEntry entry) {
               leading: const Icon(Icons.copy_outlined),
               title: const Text('复制到…'),
               onTap: () => Navigator.of(ctx).pop(FileAction.copy),
+            ),
+            ListTile(
+              leading: const Icon(Icons.swap_horiz),
+              title: const Text('复制到其他服务器…'),
+              onTap: () => Navigator.of(ctx).pop(FileAction.transfer),
             ),
             ListTile(
               leading: const Icon(Icons.info_outline),

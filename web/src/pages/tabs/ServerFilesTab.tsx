@@ -24,6 +24,7 @@ import { cn } from "@/lib/cn";
 import type { FileEntry, Server } from "@/lib/types";
 
 import { EditorDrawer } from "@/components/files/EditorDrawer";
+import { TransferDialog } from "@/components/files/TransferDialog";
 
 interface Ctx {
   server: Server;
@@ -62,6 +63,7 @@ export function ServerFilesTab() {
   const [editing, setEditing] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
+  const [transferEntry, setTransferEntry] = useState<FileEntry | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const queryKey = ["files", server.id, dir, sort, order, limit] as const;
@@ -370,7 +372,7 @@ export function ServerFilesTab() {
                       <span className="eyebrow">权限</span>
                     </th>
                     {th("修改时间", "mod_time", "hidden w-[172px] whitespace-nowrap lg:table-cell")}
-                    <th className="w-[300px] whitespace-nowrap px-3 py-2 text-right">
+                    <th className="w-[360px] whitespace-nowrap px-3 py-2 text-right">
                       <span className="eyebrow">操作</span>
                     </th>
                   </tr>
@@ -396,7 +398,7 @@ export function ServerFilesTab() {
                         {formatDateTime(e.mod_time)}
                       </td>
                       <td className="px-3 text-right">
-                        <div className="flex flex-nowrap justify-end gap-1">
+                        <div className="flex flex-wrap justify-end gap-1">
                           {!e.dir ? (
                             <>
                               <Button size="sm" variant="ghost" onClick={() => void handleDownload(e)}>
@@ -412,6 +414,9 @@ export function ServerFilesTab() {
                           </Button>
                           <Button size="sm" variant="ghost" onClick={() => handleCopy(e)}>
                             复制
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setTransferEntry(e)}>
+                            复制到其他服务器…
                           </Button>
                           <Button
                             size="sm"
@@ -462,6 +467,9 @@ export function ServerFilesTab() {
                     <Button size="sm" variant="ghost" onClick={() => handleRename(e)}>
                       改名
                     </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setTransferEntry(e)}>
+                      复制到其他服务器…
+                    </Button>
                     <Button size="sm" variant="ghost" className="text-danger hover:text-danger" onClick={() => handleDelete(e)}>
                       删除
                     </Button>
@@ -487,6 +495,14 @@ export function ServerFilesTab() {
           管理 Compose
         </Link>
       </p>
+
+      <TransferDialog
+        open={transferEntry !== null}
+        sourceServer={server}
+        entry={transferEntry}
+        onClose={() => setTransferEntry(null)}
+        onDone={() => void qc.invalidateQueries({ queryKey: ["files"] })}
+      />
 
       {editing ? (
         <EditorDrawer

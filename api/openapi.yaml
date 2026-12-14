@@ -197,6 +197,25 @@ components:
         updatedAt: { type: string, format: date-time }
         lines: { type: array, items: { type: string } }
         error: { type: string, nullable: true }
+    TransferJob:
+      type: object
+      properties:
+        job_id: { type: string }
+        status: { type: string, enum: [queued, running, done, failed, cancelled] }
+        from_server_id: { type: integer }
+        from_path: { type: string }
+        to_server_id: { type: integer }
+        to_path: { type: string }
+        overwrite: { type: boolean }
+        total_bytes: { type: integer }
+        copied_bytes: { type: integer }
+        files_total: { type: integer }
+        files_done: { type: integer }
+        current_path: { type: string }
+        skipped: { type: array, items: { type: string }, description: 被跳过的符号链接/特殊文件路径 }
+        error: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     UnusedVolume:
       type: object
       properties:
@@ -1294,6 +1313,77 @@ paths:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         '200': { description: 成功 }
+  /api/files/transfer:
+    post:
+      operationId: createFileTransfer
+      tags: [files]
+      x-app-consumed: true
+      summary: 创建跨机复制任务（面板中转，全局串行排队；单文件上限 100 MiB、总量上限 500 MiB）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from_server_id, from_path, to_server_id, to_path]
+              properties:
+                from_server_id: { type: integer }
+                from_path: { type: string }
+                to_server_id: { type: integer }
+                to_path: { type: string }
+                overwrite: { type: boolean, description: 目标已存在时是否覆盖（前端确认后传 true） }
+      responses:
+        '202':
+          description: '已受理（Location: /api/files/transfer/{job_id}）'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ApiEnvelope' }
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TransferJob' }
+        '400': { description: 参数非法 / 源路径不可读 / 超过大小上限 }
+        '409': { description: 目标已存在且未确认覆盖 }
+  /api/files/transfer/{job_id}:
+    get:
+      operationId: getFileTransfer
+      tags: [files]
+      x-app-consumed: true
+      summary: 查询跨机复制任务进度
+      parameters:
+        - { name: job_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ApiEnvelope' }
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TransferJob' }
+        '404': { description: 任务不存在或已过期 }
+  /api/files/transfer/{job_id}/cancel:
+    post:
+      operationId: cancelFileTransfer
+      tags: [files]
+      x-app-consumed: true
+      summary: 取消跨机复制任务
+      parameters:
+        - { name: job_id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ApiEnvelope' }
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/TransferJob' }
 
   # ===== Compose 管理（x-app-consumed=false，仍入哨兵）=====
   /api/servers/{id}/compose:

@@ -8,6 +8,7 @@ import '../../../core/errors/api_exception.dart';
 import '../../../core/http/dio_client.dart';
 import '../../../core/http/providers.dart';
 import '../domain/file_entry.dart';
+import '../domain/transfer_job.dart';
 
 /// 文件管理仓储（浏览 / 重命名 / 复制 / 删除 / 文本读写 / 下载 / 上传）。
 ///
@@ -72,6 +73,54 @@ class FilesRepository {
       data: <String, dynamic>{'from': from, 'to': to},
     );
     _data(resp.data, '复制失败');
+  }
+
+  /// 创建跨机复制任务（面板中转）。目标已存在且未确认覆盖时后端返回 409。
+  Future<TransferJob> createTransfer({
+    required int fromServerId,
+    required String fromPath,
+    required int toServerId,
+    required String toPath,
+    required bool overwrite,
+  }) async {
+    final resp = await _json.post<dynamic>(
+      '/api/files/transfer',
+      data: <String, dynamic>{
+        'from_server_id': fromServerId,
+        'from_path': fromPath,
+        'to_server_id': toServerId,
+        'to_path': toPath,
+        'overwrite': overwrite,
+      },
+    );
+    final data = _data(resp.data, '创建跨机复制任务失败');
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException(message: '创建跨机复制任务失败：响应格式不正确');
+    }
+    return TransferJob.fromJson(data);
+  }
+
+  Future<TransferJob> getTransfer(String jobId) async {
+    final resp = await _json.get<dynamic>(
+      '/api/files/transfer/${Uri.encodeComponent(jobId)}',
+    );
+    final data = _data(resp.data, '查询任务进度失败');
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException(message: '查询任务进度失败：响应格式不正确');
+    }
+    return TransferJob.fromJson(data);
+  }
+
+  Future<TransferJob> cancelTransfer(String jobId) async {
+    final resp = await _json.post<dynamic>(
+      '/api/files/transfer/${Uri.encodeComponent(jobId)}/cancel',
+      data: const <String, dynamic>{},
+    );
+    final data = _data(resp.data, '取消任务失败');
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException(message: '取消任务失败：响应格式不正确');
+    }
+    return TransferJob.fromJson(data);
   }
 
   Future<void> remove(int serverId, String path) async {

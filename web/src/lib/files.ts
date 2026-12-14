@@ -234,3 +234,48 @@ export function breadcrumbs(p: string): { name: string; path: string }[] {
   }
   return out;
 }
+
+/** 跨机复制任务状态（面板中转，全局串行队列）。 */
+export type TransferJobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
+
+export interface TransferJob {
+  job_id: string;
+  status: TransferJobStatus;
+  from_server_id: number;
+  from_path: string;
+  to_server_id: number;
+  to_path: string;
+  overwrite: boolean;
+  total_bytes: number;
+  copied_bytes: number;
+  files_total: number;
+  files_done: number;
+  current_path: string;
+  /** 被跳过的符号链接/特殊文件（绝对路径）。 */
+  skipped: string[];
+  error?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateTransferInput {
+  from_server_id: number;
+  from_path: string;
+  to_server_id: number;
+  to_path: string;
+  /** 目标已存在时是否覆盖；用户确认覆盖后才传 true。 */
+  overwrite: boolean;
+}
+
+/** 创建跨机复制任务；目标已存在且未确认覆盖时后端返回 409。 */
+export function createFileTransfer(input: CreateTransferInput) {
+  return apiPost<TransferJob>("/api/files/transfer", input);
+}
+
+export function getFileTransfer(jobId: string) {
+  return apiGet<TransferJob>(`/api/files/transfer/${encodeURIComponent(jobId)}`);
+}
+
+export function cancelFileTransfer(jobId: string) {
+  return apiPost<TransferJob>(`/api/files/transfer/${encodeURIComponent(jobId)}/cancel`, {});
+}

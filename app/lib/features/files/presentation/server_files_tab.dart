@@ -19,6 +19,7 @@ import '../domain/files_error.dart';
 import '../domain/remote_path.dart';
 import 'download_flow.dart';
 import 'file_editor_page.dart';
+import 'file_transfer_dialog.dart';
 import 'widgets/file_actions_sheet.dart';
 import 'widgets/upload_queue_card.dart';
 import '../../../core/constants.dart';
@@ -209,6 +210,12 @@ class _ServerFilesTabState extends ConsumerState<ServerFilesTab>
         await _rename(entry);
       case FileAction.copy:
         await _copy(entry);
+      case FileAction.transfer:
+        await showFileTransferDialog(
+          context: context,
+          serverId: _serverId,
+          entry: entry,
+        );
       case FileAction.remove:
         await _remove(entry);
     }
