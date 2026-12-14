@@ -158,6 +158,7 @@ class _ServerFilesTabState extends ConsumerState<ServerFilesTab>
       listing: listing,
       loadingMore: state.loadingMore,
       onTapEntry: _onEntryTap,
+      onLongPressEntry: _showActions,
       onMore: () =>
           ref.read(fileBrowserProvider(_serverId).notifier).loadMore(),
     );
@@ -761,12 +762,14 @@ class _FileList extends StatelessWidget {
     required this.listing,
     required this.loadingMore,
     required this.onTapEntry,
+    required this.onLongPressEntry,
     required this.onMore,
   });
 
   final FileListing listing;
   final bool loadingMore;
   final Future<void> Function(FileEntry entry) onTapEntry;
+  final Future<void> Function(FileEntry entry) onLongPressEntry;
   final VoidCallback onMore;
 
   @override
@@ -809,7 +812,7 @@ class _FileList extends StatelessWidget {
                 fontFamily: 'monospace', fontSize: AppFontSizes.eyebrow),
           ),
           onTap: () => onTapEntry(entry),
-          onLongPress: () => onTapEntry(entry),
+          onLongPress: () => onLongPressEntry(entry),
         );
       },
     );
